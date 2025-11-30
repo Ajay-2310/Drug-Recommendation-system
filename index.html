@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Drug Recommendation System</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- DataTables CSS -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --primary: #2563eb;
+      --muted: #6b7280;
+      --card-bg: rgba(255,255,255,0.88);
+      --glass: rgba(255,255,255,0.65);
+      --accent: #06b6d4;
+      --soft: #f3f7fb;
+    }
+    html,body{
+      height:100%;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{
+      margin:0;
+      background: linear-gradient(180deg, #f6fbff 0%, #f2f6fb 100%);
+      color:#111827;
+      -webkit-font-smoothing:antialiased;
+      box-sizing: border-box;
+    }
+
+    /* Header hero */
+    .hero{
+      position:relative;
+      background: linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.05)),
+            url("{{ url_for('static', filename='images/bg.jpg') }}") center/cover no-repeat;
+      padding:56px 0 40px 0;
+      border-bottom-left-radius:18px;
+      border-bottom-right-radius:18px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.06);
+    }
+    .hero .overlay-card{
+      max-width:1100px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius:14px;
+      padding:18px;
+      display:flex;
+      gap:18px;
+      align-items:center;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.06);
+      backdrop-filter: blur(6px);
+    }
+    .logo-badge{
+      width:72px;height:72px;border-radius:12px;
+      display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,var(--primary),#7c3aed);
+      color:white;font-weight:700;font-size:1.35rem;
+      box-shadow: 0 6px 20px rgba(2,6,23,0.08);
+    }
+    .hero h1{margin:0;font-size:1.6rem;font-weight:700;color:#081024;}
+    .hero p{margin:0;color:var(--muted);font-size:0.95rem;}
+
+    .container-main{max-width:1100px;margin:28px auto;padding:0 18px;}
+
+    .search-card{
+      background:var(--glass);
+      padding:16px;border-radius:12px;border:1px solid rgba(2,6,23,0.04);
+    }
+    .input-highlight{
+      background:#fffef9;border-radius:10px;border:1px solid rgba(2,6,23,0.04);
+    }
+    .filter-pill{
+      display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;font-weight:600;border:1px solid rgba(2,6,23,0.04);
+    }
+    .preg-pill{ background:#eefdf6;color:#065f46; }
+    .alc-pill{ background:#fff4f4;color:#6b0714; }
+    .btn-primary-strong{
+      background:linear-gradient(90deg,var(--primary),#7c3aed);
+      border:none;color:white;padding:10px 18px;border-radius:10px;font-weight:700;
+      box-shadow:0 10px 30px rgba(37,99,235,0.12);
+    }
+    .filter-pill{ white-space:nowrap; }
+
+    @media (max-width:768px){
+      .input-highlight { font-size:0.95rem; padding:10px; }
+      .filter-pill { padding:7px 10px; font-size:0.9rem; }
+    }
+
+    .results-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:16px;
+      margin-top:18px;
+    }
+    .drug-card{
+      background:white;border-radius:12px;padding:14px;
+      border:1px solid rgba(2,6,23,0.04);
+      box-shadow:0 8px 18px rgba(2,6,23,0.04);
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .drug-card .title{font-weight:700;font-size:1.02rem;}
+    .drug-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:0.88rem;color:var(--muted);}
+    .badge-score{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700;background:linear-gradient(90deg,#06b6d4,#7c3aed);color:white;}
+    .side-effects{font-size:0.9rem;color:#334155;}
+    .table-wrap{margin-top:18px;}
+    .dt-center{text-align:center;}
+
+    @media (max-width:760px){
+      .hero .overlay-card{flex-direction:column;align-items:flex-start;padding:14px;}
+      .logo-badge{width:56px;height:56px;}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header section -->
+  <section class="hero">
+    <div class="overlay-card">
+      <div class="logo-badge">DR</div>
+      <div>
+        <h1>Drug Recommendation System</h1>
+        <p>Enter a medical condition to get ranked, data-driven drug suggestions. Use filters to refine results for pregnancy and alcohol safety.</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="container-main">
+    <div class="search-card mb-3">
+      <form method="POST" action="{{ url_for('home') }}" class="d-flex flex-column flex-lg-row gap-3 align-items-lg-end">
+        <div class="flex-grow-1">
+          <label class="form-label" for="condition">Medical Condition</label>
+          <input type="text" name="condition" id="condition" class="form-control input-highlight" placeholder="e.g. Asthma, Acne, Diabetes" required>
+        </div>
+
+        <div style="min-width:140px;">
+          <label class="form-label" for="top_n">Top N Results</label>
+          <input type="number" name="top_n" id="top_n" class="form-control" value="5" min="1">
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center" style="min-width:220px;">
+          <div class="d-flex align-items-center">
+            <input class="form-check-input" type="checkbox" name="pregnant" id="pregnant">
+            <label for="pregnant" class="ms-2 filter-pill preg-pill mb-0">Pregnant</label>
+          </div>
+
+          <div class="d-flex align-items-center">
+            <input class="form-check-input" type="checkbox" name="avoid_alcohol" id="avoid_alcohol">
+            <label for="avoid_alcohol" class="ms-2 filter-pill alc-pill mb-0">Avoid Alcohol</label>
+          </div>
+
+          <div class="ms-auto mt-2 mt-lg-0">
+            <button type="submit" class="btn btn-primary-strong">Get Recommendations</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    {% if recommendations is not none and not recommendations.empty %}
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+          <h5 class="mb-0">Recommended Drugs</h5>
+          <small class="text-muted">Top results based on model probability and combined score</small>
+        </div>
+        <div class="text-muted">Showing up to <strong>{{ recommendations.shape[0] }}</strong> results</div>
+      </div>
+
+      <div class="results-grid">
+        {% for _, row in recommendations.iterrows() %}
+        <div class="drug-card">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="title">{{ row['drug_name'] }}</div>
+              <div class="drug-meta">
+                <div>{{ row['generic_name'] or '-' }}</div>
+                <div>Class: {{ row['drug_classes'] or '-' }}</div>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="badge-score">{{ ('{:.2f}'.format(row['recommend_prob']*100)) }}%</div>
+              <div style="font-size:0.85rem;color:var(--muted);margin-top:6px">
+                Score: <strong>{{ '{:.3f}'.format(row['combined_score']) }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-effects"><strong>Side effects:</strong> {{ row['side_effects'] or 'Not available' }}</div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <div class="text-muted">Rating: <strong>{{ row['rating_num'] }}</strong></div>
+            <div><a href="{{ row['drug_link'] }}" target="_blank" rel="noopener noreferrer" class="small">More info</a></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-responsive mt-3">
+          <table id="resultsTable" class="display" style="width:100%">
+            <thead>
+              <tr>
+                {% for col in columns %}
+                  <th>{{ col.replace('_',' ').title() }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for _, row in recommendations.iterrows() %}
+                <tr>
+                  {% for col in columns %}
+                    <td>{{ row[col] }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+  <script>
+    $(document).ready(function(){
+      if ($('#resultsTable').length){
+        $('#resultsTable').DataTable({
+          pageLength: 5,
+          lengthChange: false,
+          searching: true,
+          columnDefs: [{ targets: '_all', className: 'dt-center' }]
+        });
+      }
+      $('#condition').focus();
+    });
+  </script>
+</body>
+</html>
